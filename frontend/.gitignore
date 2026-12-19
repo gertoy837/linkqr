@@ -3,57 +3,45 @@ node_modules/
 .pnp
 .pnp.js
 
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
 # Testing
 coverage/
 
-# Next.js
+# Next.js & Build
 .next/
 out/
 build/
-
-# Production
 dist/
 
-# Misc
-.DS_Store
-*.pem
-
-# Debug
+# Debug & Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+logs/
+*.log
 
-# Local env files
-.env
-.env.local
-.env.production
-.env.development
-
-# Vercel
+# Vercel & PM2
 .vercel
+.pm2/
 
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
 
-# IDE
+# IDE & OS
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# OS
+.DS_Store
 Thumbs.db
 
-# Logs
-logs/
-*.log
-
-# PM2
-.pm2/
-
-# backup sebelum penyesuaian tampilan login/register
-.backup-auth/
-
-# backup sebelum perbaikan harga tahunan
-.backup-harga/
+# Local backups
+.backup-*/
+*.bak
+*.bak-*

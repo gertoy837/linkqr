@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PlanCatalog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,7 +62,7 @@ class Tenant extends Model
 
     public static function planDefinitions(): array
     {
-        return config('plans', []);
+        return PlanCatalog::all();
     }
 
     public function planDefinition(): array

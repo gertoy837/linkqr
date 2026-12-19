@@ -46,6 +46,7 @@ interface PlanOption {
   name: string;
   tagline: string;
   price: { monthly: number | null; yearly: number | null };
+  yearly_discount_percent?: number;
   limits: { qr_codes: number | null; scans_per_month: number | null };
   features: string[];
   popular: boolean;
@@ -429,9 +430,17 @@ export default function BillingPage() {
               }`}
             >
               Tahunan
-              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
-                Hemat 20%
-              </span>
+              {(() => {
+                const maxDiscount = Math.max(
+                  0,
+                  ...plans.map((p) => p.yearly_discount_percent ?? 0)
+                );
+                return maxDiscount > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                    Hemat {maxDiscount}%
+                  </span>
+                ) : null;
+              })()}
             </button>
           </div>
         </div>
@@ -490,7 +499,10 @@ export default function BillingPage() {
                               {rupiah(plan.price.monthly)}
                             </span>{' '}
                             <span className="font-semibold text-emerald-600">
-                              hemat 20%
+                              hemat{' '}
+                              {plan.yearly_discount_percent ??
+                                Math.round((1 - price / plan.price.monthly) * 100)}
+                              %
                             </span>
                           </p>
                         )}

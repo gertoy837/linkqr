@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminInvoiceController;
+use App\Http\Controllers\Admin\AdminPlanController;
 use App\Http\Controllers\Admin\AdminTenantController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AnalyticsController;
@@ -42,6 +43,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'user']);
+    Route::delete('/user', [AuthController::class, 'destroy']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Aggregated analytics - must be declared before the qr-codes resource
@@ -79,6 +81,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/tenants/{tenant}/extend', [AdminTenantController::class, 'extend']);
         Route::post('/tenants/{tenant}/suspend', [AdminTenantController::class, 'suspend']);
         Route::post('/tenants/{tenant}/activate', [AdminTenantController::class, 'activate']);
+        Route::delete('/tenants/{tenant}', [AdminTenantController::class, 'destroy']);
+
+        // Manajemen paket
+        Route::get('/plans', [AdminPlanController::class, 'index']);
+        Route::post('/plans', [AdminPlanController::class, 'store']);
+        Route::put('/plans/{plan}', [AdminPlanController::class, 'update']);
+        Route::delete('/plans/{plan}', [AdminPlanController::class, 'destroy']);
 
         // Manajemen user
         Route::get('/users', [AdminUserController::class, 'index']);

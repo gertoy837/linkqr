@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PaymentProofController;
 use App\Models\Invoice;
 use App\Models\Tenant;
+use App\Support\PlanCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Manajemen workspace dari sisi operator.
@@ -23,7 +27,7 @@ class AdminTenantController extends Controller
     {
         $validated = $request->validate([
             'q' => 'nullable|string|max:100',
-            'plan' => 'nullable|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'nullable|string|in:' . implode(',', PlanCatalog::keys()),
             'status' => 'nullable|string|in:active,suspended,expired',
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:5|max:100',
@@ -97,12 +101,16 @@ class AdminTenantController extends Controller
             'invoices' => fn ($q) => $q->latest()->limit(30),
         ]);
 
+        $blocked = $this->deletableReason($tenant);
+
         return response()->json([
             'tenant' => array_merge($this->summaryPayload($tenant), [
                 'created_at' => $tenant->created_at->toIso8601String(),
                 'domain' => $tenant->domain,
                 'billing_cycle' => $tenant->billing_cycle,
                 'features' => $tenant->planDefinition()['features'] ?? [],
+                'deletable' => $blocked === null,
+                'deletable_reason' => $blocked,
                 'users' => $tenant->users,
                 'qr_codes' => $tenant->qrCodes,
                 'invoices' => $tenant->invoices,
@@ -119,7 +127,7 @@ class AdminTenantController extends Controller
     public function setPlan(Request $request, Tenant $tenant)
     {
         $validated = $request->validate([
-            'plan' => 'required|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'required|string|in:' . implode(',', PlanCatalog::keys()),
             'billing_cycle' => 'nullable|string|in:monthly,yearly',
             'days' => 'nullable|integer|min:1|max:3650',
         ]);
@@ -241,6 +249,69 @@ class AdminTenantController extends Controller
             'message' => "Workspace {$tenant->name} diaktifkan kembali.",
             'tenant' => $this->summaryPayload($tenant->fresh()),
         ]);
+    }
+
+    /**
+     * DELETE /api/admin/tenants/{tenant}
+     *
+     * Hapus workspace beserta seluruh pengguna, QR code, scan log, API key,
+     * dan invoice belum lunas di dalamnya secara permanen.
+     */
+    public function destroy(Tenant $tenant)
+    {
+        $blocked = $this->deletableReason($tenant);
+
+        if ($blocked !== null) {
+            return response()->json([
+                'message' => $blocked,
+                'code' => 'tenant_not_deletable',
+            ], 422);
+        }
+
+        $name = $tenant->name;
+        $proofPaths = $tenant->invoices()
+            ->whereNotNull('proof_path')
+            ->pluck('proof_path')
+            ->all();
+
+        DB::transaction(function () use ($tenant) {
+            foreach ($tenant->users as $user) {
+                $user->tokens()->delete();
+                $user->delete();
+            }
+
+            $tenant->qrCodes()->delete();
+            $tenant->apiKeys()->delete();
+            $tenant->invoices()->delete();
+            $tenant->delete();
+        });
+
+        foreach ($proofPaths as $path) {
+            if (is_string($path) && str_starts_with($path, PaymentProofController::FOLDER . '/')) {
+                Storage::disk(PaymentProofController::DISK)->delete($path);
+            }
+        }
+
+        return response()->json([
+            'message' => "Workspace {$name} berhasil dihapus permanen.",
+        ]);
+    }
+
+    /** null = boleh dihapus; string = alasan kenapa tidak boleh. */
+    private function deletableReason(Tenant $tenant): ?string
+    {
+        if ($tenant->users()->where('is_admin', true)->exists()) {
+            return 'Workspace ini berisi akun admin. Pindahkan atau cabut peran adminnya dulu sebelum menghapus.';
+        }
+
+        $paid = $tenant->invoices()->where('status', Invoice::STATUS_PAID)->count();
+
+        if ($paid > 0) {
+            return "Workspace ini punya {$paid} invoice lunas. Invoice adalah catatan keuangan dan ikut "
+                . 'terhapus kalau workspace dihapus. Nonaktifkan workspace saja jika ingin menghentikan layanan.';
+        }
+
+        return null;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Support\PlanCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -33,7 +34,7 @@ class AdminUserController extends Controller
             'q' => 'nullable|string|max:100',
             'role' => 'nullable|string|in:admin,user',
             'status' => 'nullable|string|in:active,suspended',
-            'plan' => 'nullable|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'nullable|string|in:' . implode(',', PlanCatalog::keys()),
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:5|max:100',
         ]);

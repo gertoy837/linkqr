@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invoice;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\PlanCatalog;
 use App\Support\PlanPricing;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -18,7 +22,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
-            'plan' => 'nullable|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'nullable|string|in:' . implode(',', PlanCatalog::keys(true)),
             'billing_cycle' => 'nullable|string|in:monthly,yearly',
         ]);
 
@@ -32,7 +36,7 @@ class AuthController extends Controller
         $requestedCycle = $validated['billing_cycle'] ?? 'monthly';
 
         // Enterprise is sales-led: it can't be self-activated at signup.
-        if (!empty(config("plans.{$requestedPlan}.contact_only"))) {
+        if (!empty(PlanCatalog::get($requestedPlan)['contact_only'])) {
             throw ValidationException::withMessages([
                 'plan' => ['Paket Enterprise diaktifkan lewat tim kami. Hubungi support untuk melanjutkan.'],
             ]);
@@ -113,6 +117,77 @@ class AuthController extends Controller
     public function user(Request $request)
     {
         return response()->json($request->user()->load('tenant'));
+    }
+
+    /**
+     * DELETE /api/user
+     *
+     * Hapus akun milik pengguna yang sedang login. Wajib konfirmasi password
+     * supaya sesi yang kebetulan terbuka tidak bisa menghapus akun secara
+     * tidak sengaja. Jika workspace tidak punya anggota lain dan tanpa invoice
+     * lunas, workspace-nya ikut dibersihkan.
+     */
+    public function destroy(Request $request)
+    {
+        $validated = $request->validate([
+            'password' => 'required|string',
+        ]);
+
+        $user = $request->user();
+
+        if (!Hash::check($validated['password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'password' => ['Password tidak sesuai. Periksa kembali, lalu coba lagi.'],
+            ]);
+        }
+
+        if ($user->is_admin && User::where('is_admin', true)->whereKeyNot($user->id)->doesntExist()) {
+            return response()->json([
+                'message' => 'Kamu adalah admin terakhir. Angkat admin lain dulu sebelum menghapus akun ini.',
+                'code' => 'last_admin',
+            ], 422);
+        }
+
+        $paid = $user->invoices()->where('status', Invoice::STATUS_PAID)->count();
+
+        if ($paid > 0) {
+            return response()->json([
+                'message' => "Akun ini memiliki {$paid} invoice lunas yang tersimpan sebagai catatan keuangan. "
+                    . 'Hubungi support@kovarastudio.id untuk permintaan penutupan akun.',
+                'code' => 'has_paid_invoices',
+            ], 422);
+        }
+
+        $proofPaths = $user->invoices()
+            ->whereNotNull('proof_path')
+            ->pluck('proof_path')
+            ->all();
+
+        DB::transaction(function () use ($user) {
+            $tenant = $user->tenant;
+
+            $user->tokens()->delete();
+            $user->delete();
+
+            if ($tenant
+                && $tenant->users()->doesntExist()
+                && $tenant->invoices()->where('status', Invoice::STATUS_PAID)->doesntExist()) {
+                $tenant->qrCodes()->delete();
+                $tenant->apiKeys()->delete();
+                $tenant->invoices()->delete();
+                $tenant->delete();
+            }
+        });
+
+        foreach ($proofPaths as $path) {
+            if (is_string($path) && str_starts_with($path, PaymentProofController::FOLDER . '/')) {
+                Storage::disk(PaymentProofController::DISK)->delete($path);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Akun kamu berhasil dihapus permanen.',
+        ]);
     }
 
     private function uniqueSlug(string $name): string

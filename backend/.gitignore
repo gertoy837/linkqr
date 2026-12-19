@@ -1,39 +1,41 @@
 # Dependencies
 vendor/
+node_modules/
+
+# Environment & Secrets
 .env
-.env.local
+.env.*
+!.env.example
+*.key
 
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
+# Laravel Build & Runtime
+public/hot
+public/build/
+storage/*.key
 storage/logs/*.log
 !storage/logs/.gitkeep
-
-# Cache
 bootstrap/cache/*.php
 !bootstrap/cache/.gitkeep
 
 # Testing
 phpunit.xml
+.phpunit.result.cache
 .coverage/
 htmlcov/
 
 # Composer
 composer.phar
 
-# Laravel
-*.key
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
 
-# backup sebelum penyelarasan bahasa
-.backup-lang/
-
-# backup sebelum perbaikan harga tahunan
-.backup-harga/
+# Local backups & installer binaries
+.backup-*/
+*.bak
+*.bak-*
+*.deb

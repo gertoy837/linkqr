@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Mail\PlanExpiring;
 use App\Models\Tenant;
 use App\Support\Notifier;
+use App\Support\PlanCatalog;
 use App\Support\PlanPricing;
 use Illuminate\Console\Command;
 
@@ -195,7 +196,7 @@ class NotifyExpiringPlans extends Command
      */
     private function dampak(Tenant $tenant): array
     {
-        $starter = config('plans.starter', []);
+        $starter = PlanCatalog::get('starter') ?? [];
         $sekarang = $tenant->planDefinition();
 
         $dampak = [];

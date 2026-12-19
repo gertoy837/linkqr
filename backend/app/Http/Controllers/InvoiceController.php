@@ -6,6 +6,7 @@ use App\Mail\InvoiceCreated;
 use App\Models\Invoice;
 use App\Payments\PaymentManager;
 use App\Support\Notifier;
+use App\Support\PlanCatalog;
 use App\Support\PlanPricing;
 use Illuminate\Http\Request;
 
@@ -44,7 +45,7 @@ class InvoiceController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'plan' => 'required|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'required|string|in:' . implode(',', PlanCatalog::keys(true)),
             'billing_cycle' => 'nullable|string|in:monthly,yearly',
         ]);
 
@@ -57,7 +58,7 @@ class InvoiceController extends Controller
 
         $planKey = $validated['plan'];
         $cycle = $validated['billing_cycle'] ?? 'monthly';
-        $definition = config("plans.{$planKey}");
+        $definition = PlanCatalog::get($planKey) ?? [];
 
         if (!empty($definition['contact_only'])) {
             return response()->json([

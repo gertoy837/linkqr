@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use App\Support\PlanCatalog;
 use App\Support\PlanPricing;
 use Illuminate\Http\Request;
 
@@ -39,7 +40,7 @@ class PlanController extends Controller
     public function select(Request $request)
     {
         $validated = $request->validate([
-            'plan' => 'required|string|in:' . implode(',', array_keys(config('plans', []))),
+            'plan' => 'required|string|in:' . implode(',', PlanCatalog::keys(true)),
             'billing_cycle' => 'nullable|string|in:monthly,yearly',
         ]);
 
@@ -51,7 +52,7 @@ class PlanController extends Controller
 
         $planKey = $validated['plan'];
         $cycle = $validated['billing_cycle'] ?? 'monthly';
-        $definition = config("plans.{$planKey}");
+        $definition = PlanCatalog::get($planKey) ?? [];
 
         if (!empty($definition['contact_only'])) {
             return response()->json([
@@ -128,12 +129,20 @@ class PlanController extends Controller
     {
         $out = [];
 
-        foreach (config('plans', []) as $key => $plan) {
+        foreach (PlanCatalog::all(true) as $key => $plan) {
+            $monthly = $plan['price']['monthly'] ?? null;
+            $yearly = $plan['price']['yearly'] ?? null;
+            $discount = $plan['yearly_discount_percent']
+                ?? (($monthly && $monthly > 0 && $yearly !== null && $yearly < $monthly)
+                    ? (int) round((1 - ($yearly / $monthly)) * 100)
+                    : 0);
+
             $out[] = [
                 'key' => $key,
                 'name' => $plan['name'],
                 'tagline' => $plan['tagline'] ?? '',
                 'price' => $plan['price'] ?? ['monthly' => null, 'yearly' => null],
+                'yearly_discount_percent' => $discount,
                 'limits' => $plan['limits'] ?? [],
                 'features' => $plan['features'] ?? [],
                 'popular' => (bool) ($plan['popular'] ?? false),

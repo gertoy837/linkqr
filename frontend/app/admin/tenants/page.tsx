@@ -30,6 +30,7 @@ import {
   Loader2,
   ExternalLink,
   Clock,
+  Trash2,
 } from 'lucide-react';
 
 interface TenantRow {
@@ -52,6 +53,8 @@ interface TenantDetail extends TenantRow {
   domain: string | null;
   billing_cycle: string;
   features: string[];
+  deletable: boolean;
+  deletable_reason: string | null;
   users: Array<{ id: number; name: string; email: string; is_admin: boolean }>;
   qr_codes: Array<{
     id: number;
@@ -177,7 +180,8 @@ export default function AdminTenantsPage() {
   const act = async (
     label: string,
     fn: () => Promise<any>,
-    successKey = 'message'
+    successKey = 'message',
+    closeAfter = false
   ) => {
     setBusy(label);
     try {
@@ -187,7 +191,11 @@ export default function AdminTenantsPage() {
         description: res?.data?.[successKey] || 'Perubahan tersimpan.',
       });
       await load(true);
-      if (detail) await openDetail(detail.id);
+      if (closeAfter) {
+        setDetail(null);
+      } else if (detail) {
+        await openDetail(detail.id);
+      }
     } catch (err: any) {
       toast({
         title: 'Gagal',
@@ -625,6 +633,43 @@ export default function AdminTenantsPage() {
                       )}
                     </Button>
                   )}
+
+                  {/* Hapus workspace permanen */}
+                  <div className="pt-3 border-t border-neutral-100 space-y-2">
+                    <Button
+                      variant="outline"
+                      disabled={busy !== null || !detail.deletable}
+                      onClick={() => {
+                        if (
+                          !confirm(
+                            `HAPUS PERMANEN workspace "${detail.name}"?\n\nSemua akun (${detail.users.length}), QR code (${detail.qr_codes_count}), scan log, API key, dan invoice belum lunas di workspace ini akan ikut terhapus dan tidak bisa dikembalikan.`
+                          )
+                        )
+                          return;
+                        act(
+                          'delete',
+                          () => api.delete(`/admin/tenants/${detail.id}`),
+                          'message',
+                          true
+                        );
+                      }}
+                      className="w-full h-10 rounded-xl text-xs font-semibold border-red-200 bg-red-50/60 text-red-700 hover:bg-red-100 hover:text-red-800 disabled:opacity-50 gap-1.5"
+                    >
+                      {busy === 'delete' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <>
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Hapus Workspace Permanen
+                        </>
+                      )}
+                    </Button>
+                    {!detail.deletable && detail.deletable_reason && (
+                      <p className="text-[11px] text-neutral-500 leading-relaxed">
+                        {detail.deletable_reason}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Right: users, QR, invoices */}

@@ -36,7 +36,7 @@ class PlanPricing
      */
     public static function monthlyRate(string $plan, string $cycle): int
     {
-        $definition = config("plans.{$plan}");
+        $definition = PlanCatalog::get($plan);
 
         if (!is_array($definition) || !empty($definition['contact_only'])) {
             return 0;

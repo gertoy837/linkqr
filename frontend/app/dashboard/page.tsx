@@ -200,38 +200,38 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-8 pb-10">
+    <div className="space-y-6 sm:space-y-8 pb-8 sm:pb-10">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 p-8 text-white shadow-xl shadow-indigo-900/10 border border-indigo-700/30">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 p-5 sm:p-8 text-white shadow-xl shadow-indigo-900/10 border border-indigo-700/30">
         <div className="absolute right-0 top-0 -mr-16 -mt-16 w-80 h-80 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-2 min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-xs font-semibold text-indigo-200">
               {isPaid ? (
-                <Crown className="h-3.5 w-3.5 text-amber-300" />
+                <Crown className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               ) : (
-                <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+                <Sparkles className="h-3.5 w-3.5 text-indigo-300 shrink-0" />
               )}
               <span>
                 {plan?.plan_name ?? 'Starter'} Plan
                 {plan?.billing_cycle === 'yearly' ? ' · Tahunan' : ''}
               </span>
             </div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight break-words">
               Selamat Datang Kembali, {user?.name || 'User'}! 👋
             </h1>
-            <p className="text-indigo-200/80 text-sm max-w-xl leading-relaxed">
+            <p className="text-indigo-200/80 text-xs sm:text-sm max-w-xl leading-relaxed">
               Pantau performa QR code dinamis dan link pendekmu dari satu dashboard terpusat.
               {lastUpdated && (
-                <span className="text-indigo-300/60">
+                <span className="text-indigo-300/60 block sm:inline mt-0.5 sm:mt-0">
                   {' '}
                   · Diperbarui {lastUpdated.toLocaleTimeString('id-ID')}
                 </span>
               )}
             </p>
           </div>
-          <Link href="/dashboard/qr-codes/new">
-            <Button size="lg" className="bg-white text-indigo-950 hover:bg-neutral-100 font-semibold shadow-lg shadow-black/10 gap-2 h-12 px-6 rounded-2xl border-0 shrink-0">
+          <Link href="/dashboard/qr-codes/new" className="w-full md:w-auto shrink-0">
+            <Button size="lg" className="w-full md:w-auto bg-white text-indigo-950 hover:bg-neutral-100 font-semibold shadow-lg shadow-black/10 gap-2 h-11 sm:h-12 px-5 sm:px-6 rounded-xl sm:rounded-2xl border-0 text-sm sm:text-base">
               <Plus className="h-5 w-5 text-indigo-600" />
               Buat QR Code Baru
             </Button>
@@ -241,18 +241,20 @@ export default function DashboardPage() {
 
       {/* Plan quota warning */}
       {plan?.is_expired && (
-        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4">
-          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-red-600" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-red-900">
-              Paket {plan.plan_name} sudah kedaluwarsa
-            </p>
-            <p className="text-xs mt-1 text-red-700">
-              Perbarui paket untuk tetap mendapat fitur penuh. QR yang sudah ada tetap berjalan.
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 sm:px-5 py-4">
+          <div className="flex items-start gap-3 flex-1 min-w-0">
+            <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-red-600" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-red-900">
+                Paket {plan.plan_name} sudah kedaluwarsa
+              </p>
+              <p className="text-xs mt-1 text-red-700">
+                Perbarui paket untuk tetap mendapat fitur penuh. QR yang sudah ada tetap berjalan.
+              </p>
+            </div>
           </div>
-          <Link href="/dashboard/billing" className="shrink-0">
-            <Button size="sm" className="rounded-xl h-8 text-xs font-semibold border-0 bg-red-600 hover:bg-red-700 text-white">
+          <Link href="/dashboard/billing" className="shrink-0 w-full sm:w-auto">
+            <Button size="sm" className="w-full sm:w-auto rounded-xl h-8 text-xs font-semibold border-0 bg-red-600 hover:bg-red-700 text-white">
               Perbarui
             </Button>
           </Link>
@@ -260,22 +262,24 @@ export default function DashboardPage() {
       )}
 
       {!plan?.is_expired && (qrAtLimit || scanAtLimit) && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
-          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
-          <div className="flex-1">
-            <p className="text-sm font-bold text-amber-900">
-              {qrAtLimit
-                ? `Kuota QR paket ${plan?.plan_name} sudah penuh (${usage?.qr_used}/${usage?.qr_limit})`
-                : `Scan bulan ini melebihi kuota (${usage?.scans_used}/${usage?.scan_limit})`}
-            </p>
-            <p className="text-xs mt-1 text-amber-700">
-              {qrAtLimit
-                ? 'Upgrade paket untuk membuat QR baru. QR yang sudah ada tetap berjalan normal.'
-                : 'QR tetap berjalan normal — pertimbangkan upgrade agar tidak ada batasan.'}
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 sm:px-5 py-4">
+          <div className="flex items-start gap-3 flex-1 min-w-0">
+            <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-amber-600" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-amber-900">
+                {qrAtLimit
+                  ? `Kuota QR paket ${plan?.plan_name} sudah penuh (${usage?.qr_used}/${usage?.qr_limit})`
+                  : `Scan bulan ini melebihi kuota (${usage?.scans_used}/${usage?.scan_limit})`}
+              </p>
+              <p className="text-xs mt-1 text-amber-700">
+                {qrAtLimit
+                  ? 'Upgrade paket untuk membuat QR baru. QR yang sudah ada tetap berjalan normal.'
+                  : 'QR tetap berjalan normal — pertimbangkan upgrade agar tidak ada batasan.'}
+              </p>
+            </div>
           </div>
-          <Link href="/dashboard/billing" className="shrink-0">
-            <Button size="sm" className="rounded-xl h-8 text-xs font-semibold border-0 bg-amber-600 hover:bg-amber-700 text-white">
+          <Link href="/dashboard/billing" className="shrink-0 w-full sm:w-auto">
+            <Button size="sm" className="w-full sm:w-auto rounded-xl h-8 text-xs font-semibold border-0 bg-amber-600 hover:bg-amber-700 text-white">
               Lihat Paket
             </Button>
           </Link>
@@ -320,16 +324,16 @@ export default function DashboardPage() {
       </div>
 
       {/* Ringkasan periode + link ke analitik lengkap */}
-      <div className="flex items-center justify-between rounded-2xl border border-neutral-200/80 bg-white px-5 py-4 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-neutral-200/80 bg-white px-4 sm:px-5 py-4 shadow-sm">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0">
             {growthUp ? (
               <TrendingUp className="h-4 w-4 text-indigo-600" />
             ) : (
               <TrendingDown className="h-4 w-4 text-red-600" />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold text-neutral-900">
               {stats?.window_scans ?? 0} scan dalam {stats?.days ?? RANGE_DAYS} hari terakhir
             </p>
@@ -338,8 +342,8 @@ export default function DashboardPage() {
             </p>
           </div>
         </div>
-        <Link href="/dashboard/analytics">
-          <Button variant="outline" size="sm" className="rounded-xl h-8 text-xs font-semibold gap-1.5 hover:border-indigo-200 hover:text-indigo-600">
+        <Link href="/dashboard/analytics" className="w-full sm:w-auto shrink-0">
+          <Button variant="outline" size="sm" className="w-full sm:w-auto rounded-xl h-9 sm:h-8 text-xs font-semibold gap-1.5 hover:border-indigo-200 hover:text-indigo-600">
             Analitik Lengkap
             <ArrowRight className="h-3.5 w-3.5" />
           </Button>
@@ -349,9 +353,9 @@ export default function DashboardPage() {
       {/* Main Grid: Recent QR + Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Recent QR List */}
-        <Card className="lg:col-span-2 border border-neutral-200/80 shadow-xs rounded-2xl bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2 border-b border-neutral-100">
-            <div>
+        <Card className="lg:col-span-2 border border-neutral-200/80 shadow-sm rounded-2xl bg-white">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-100 px-4 sm:px-6">
+            <div className="min-w-0">
               <CardTitle className="text-base font-bold text-neutral-900">
                 Daftar QR Terbaru
               </CardTitle>
@@ -359,14 +363,14 @@ export default function DashboardPage() {
                 QR code dinamis yang paling sering diakses
               </p>
             </div>
-            <Link href="/dashboard/qr-codes">
-              <Button variant="ghost" size="sm" className="text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-semibold gap-1 rounded-xl">
+            <Link href="/dashboard/qr-codes" className="shrink-0">
+              <Button variant="ghost" size="sm" className="text-xs text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-semibold gap-1 rounded-xl px-2.5">
                 Lihat Semua ({stats?.total_qr ?? 0})
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </CardHeader>
-          <CardContent className="pt-4 px-4">
+          <CardContent className="pt-4 px-3 sm:px-4">
             {recentQr.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="w-14 h-14 rounded-2xl bg-neutral-100 flex items-center justify-center mb-3">
@@ -383,12 +387,12 @@ export default function DashboardPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 {recentQr.map((qr) => (
-                  <div key={qr.id} className="flex items-center justify-between p-3.5 rounded-xl border border-neutral-100 hover:border-indigo-100 hover:bg-indigo-50/30 transition-all group">
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold shrink-0">
-                        <QrCode className="h-5 w-5" />
+                  <div key={qr.id} className="flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-xl border border-neutral-100 hover:border-indigo-100 hover:bg-indigo-50/30 transition-all group">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold shrink-0">
+                        <QrCode className="h-4 w-4 sm:h-5 sm:w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h4 className="text-sm font-bold text-neutral-900 group-hover:text-indigo-600 transition-colors truncate">
@@ -399,12 +403,12 @@ export default function DashboardPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 ml-4">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                       <span className="hidden sm:inline-block text-[11px] font-mono font-medium text-neutral-500 bg-neutral-100 px-2 py-1 rounded-lg">
                         /s/{qr.short_code}
                       </span>
                       <Link href={`/dashboard/qr-codes/${qr.id}`}>
-                        <Button variant="outline" size="sm" className="rounded-xl h-8 text-xs font-semibold hover:border-indigo-200 hover:text-indigo-600">
+                        <Button variant="outline" size="sm" className="rounded-xl h-8 px-2.5 sm:px-3 text-xs font-semibold hover:border-indigo-200 hover:text-indigo-600">
                           Detail
                         </Button>
                       </Link>

@@ -2,10 +2,8 @@
 
 import { ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/providers/auth-provider';
-import { Button } from '@/components/ui/button';
-import { QrCode, ShieldCheck, ArrowLeft, LogOut } from 'lucide-react';
+import { AdminSidebar } from '@/components/admin/sidebar';
 
 /**
  * Guard for the operator console.
@@ -15,7 +13,7 @@ import { QrCode, ShieldCheck, ArrowLeft, LogOut } from 'lucide-react';
  * the security boundary — a crafted request still has to pass the API.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -28,11 +26,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       router.replace('/dashboard');
     }
   }, [user, isLoading, router]);
-
-  const handleLogout = async () => {
-    await logout();
-    router.push('/login');
-  };
 
   if (isLoading || !user || !user.is_admin) {
     return (
@@ -48,71 +41,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 antialiased font-sans">
-      <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/90 backdrop-blur">
-        <div className="max-w-7xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link href="/admin" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
-                <QrCode className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-sm font-bold text-neutral-900 tracking-tight">
-                Link<span className="text-indigo-600">QR</span>
-              </span>
-            </Link>
-            <span className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-[10px] font-bold uppercase tracking-wide text-indigo-600">
-              <ShieldCheck className="h-3 w-3" />
-              Admin Console
-            </span>
-
-            <nav className="hidden md:flex items-center gap-1 ml-2">
-              <Link
-                href="/admin"
-                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-              >
-                Invoice
-              </Link>
-              <Link
-                href="/admin/tenants"
-                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-              >
-                Workspace
-              </Link>
-              <Link
-                href="/admin/users"
-                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-              >
-                User
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden md:block text-[11px] text-neutral-500">{user.email}</span>
-            <Link href="/dashboard">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 rounded-lg text-[11px] font-semibold gap-1.5 border-neutral-200"
-              >
-                <ArrowLeft className="h-3 w-3" />
-                Dashboard
-              </Button>
-            </Link>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              className="h-8 rounded-lg text-[11px] font-semibold text-neutral-500 hover:text-red-600 hover:bg-red-50 gap-1.5"
-            >
-              <LogOut className="h-3 w-3" />
-              <span className="hidden sm:inline">Keluar</span>
-            </Button>
-          </div>
+    <div className="min-h-screen lg:h-screen lg:flex bg-neutral-50/80 antialiased font-sans">
+      <AdminSidebar />
+      <main className="flex-1 lg:overflow-y-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {children}
         </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-5 py-8">{children}</main>
+      </main>
     </div>
   );
 }

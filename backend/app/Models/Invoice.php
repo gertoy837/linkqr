@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PlanCatalog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -115,7 +116,7 @@ class Invoice extends Model
 
     public function planName(): string
     {
-        return config("plans.{$this->plan}.name", ucfirst((string) $this->plan));
+        return PlanCatalog::get((string) $this->plan)['name'] ?? ucfirst((string) $this->plan);
     }
 
     // ---------------------------------------------------------------------
