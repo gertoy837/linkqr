@@ -23,6 +23,9 @@ Route::get('/health', function () {
     return response()->json(['status' => 'ok', 'service' => 'linkqr-api', 'timestamp' => now()->toIso8601String()]);
 });
 
+// Public plan catalogue (consumed by the landing page #pricing section)
+Route::get('/plans', [PlanController::class, 'publicIndex']);
+
 // Public redirect (consumed by the Next.js /s/[shortCode] proxy)
 Route::get('/s/{shortCode}', [RedirectController::class, 'redirect'])
     ->middleware('throttle:scan');

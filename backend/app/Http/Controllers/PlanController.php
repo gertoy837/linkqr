@@ -10,6 +10,19 @@ use Illuminate\Http\Request;
 class PlanController extends Controller
 {
     /**
+     * GET /api/plans (publik, tanpa login)
+     *
+     * Katalog paket aktif untuk halaman landing & pendaftaran supaya perubahan
+     * harga, diskon tahunan, atau paket baru dari Console Admin langsung tampil.
+     */
+    public function publicIndex()
+    {
+        return response()->json([
+            'plans' => $this->planCatalogue(),
+        ]);
+    }
+
+    /**
      * GET /api/plan
      *
      * Current plan + live usage + the full catalogue, so the billing page can

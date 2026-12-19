@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import {
   ArrowRight,
@@ -32,12 +33,102 @@ const stagger = {
   },
 };
 
+interface PublicPlan {
+  key: string;
+  name: string;
+  tagline: string;
+  price: { monthly: number | null; yearly: number | null };
+  yearly_discount_percent?: number;
+  features: string[];
+  popular?: boolean;
+  contact_only?: boolean;
+}
+
+const FALLBACK_PLANS: PublicPlan[] = [
+  {
+    key: 'starter',
+    name: 'Starter',
+    tagline: 'Untuk coba-coba & penggunaan pribadi',
+    price: { monthly: 0, yearly: 0 },
+    yearly_discount_percent: 0,
+    features: [
+      '5 QR Code Dinamis',
+      '1.000 Scan per bulan',
+      'Analitik Dasar',
+      'Short Link Standar',
+    ],
+  },
+  {
+    key: 'business_pro',
+    name: 'Business Pro',
+    tagline: 'Untuk UMKM & Restoran',
+    price: { monthly: 59000, yearly: 47200 },
+    yearly_discount_percent: 20,
+    features: [
+      'Unlimited QR Code Dinamis',
+      'Unlimited Scan Tanpa Batas',
+      'Analitik Lengkap & Lokasi',
+      'Kustomisasi Logo & Warna',
+      'Ekspor Laporan PDF & Excel',
+    ],
+    popular: true,
+  },
+  {
+    key: 'enterprise',
+    name: 'Enterprise',
+    tagline: 'Custom Domain & Brand Besar',
+    price: { monthly: null, yearly: null },
+    yearly_discount_percent: 0,
+    features: [
+      'Semua Fitur Pro',
+      'Custom Domain Sendiri',
+      'Akses API Developer',
+      'Support Prioritas 24/7',
+    ],
+    contact_only: true,
+  },
+];
+
+function rupiah(n: number): string {
+  return 'Rp ' + n.toLocaleString('id-ID');
+}
+
 export default function HomePage() {
   const [previewUrl, setPreviewUrl] = useState('https://linkqr.id/demo');
   const [copied, setCopied] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [plans, setPlans] = useState<PublicPlan[]>(FALLBACK_PLANS);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get<{ plans?: PublicPlan[] }>('/plans')
+      .then((res) => {
+        if (cancelled) return;
+        if (Array.isArray(res.data?.plans) && res.data.plans.length > 0) {
+          setPlans(res.data.plans);
+        }
+      })
+      .catch(() => {
+        // Tetap tampilkan FALLBACK_PLANS jika API sedang tidak terjangkau.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const maxYearlyDiscount = Math.max(
+    0,
+    ...plans.map((p) => {
+      if (typeof p.yearly_discount_percent === 'number') return p.yearly_discount_percent;
+      const m = p.price?.monthly ?? 0;
+      const y = p.price?.yearly ?? 0;
+      return m > 0 && y < m ? Math.round((1 - y / m) * 100) : 0;
+    })
+  );
 
   const handleCopy = () => {
     navigator.clipboard.writeText('https://qr.kovarastudio.id/s/demo-123');
@@ -468,125 +559,141 @@ export default function HomePage() {
                   }`}
                 >
                   <span>Bayar Tahunan</span>
-                  <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Hemat 20%</span>
+                  {maxYearlyDiscount > 0 && (
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                      Hemat {maxYearlyDiscount}%
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-              <div className="rounded-2xl sm:rounded-3xl border border-neutral-200 bg-white/95 p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-neutral-900">Starter</h3>
-                  <p className="text-xs text-neutral-500 mt-1">Untuk coba-coba &amp; penggunaan pribadi</p>
-                  <div className="my-5 sm:my-6">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-neutral-900">Rp 0</span>
-                    <span className="text-xs text-neutral-500"> / selamanya</span>
-                  </div>
-                  <ul className="space-y-3 text-sm text-neutral-600">
-                    {['5 QR Code Dinamis', '1,000 Scan per bulan', 'Analitik Dasar', 'Short Link Standar'].map((f, i) => (
-                      <li key={i} className="flex items-center gap-2.5">
-                        <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <Link href="/register?plan=starter" className="mt-7 sm:mt-8 block">
-                  <Button variant="outline" className="w-full border-neutral-300 text-neutral-800 hover:bg-neutral-50">
-                    Mulai Gratis
-                  </Button>
-                </Link>
-              </div>
+            <div
+              className={`grid grid-cols-1 gap-6 lg:gap-8 items-stretch ${
+                plans.length === 2 ? 'md:grid-cols-2 max-w-4xl mx-auto' : 'md:grid-cols-3'
+              }`}
+            >
+              {plans.map((plan) => {
+                const monthly = plan.price?.monthly ?? null;
+                const yearly = plan.price?.yearly ?? null;
+                const activePrice = plan.contact_only
+                  ? null
+                  : billingCycle === 'yearly'
+                    ? yearly
+                    : monthly;
+                const discountPct =
+                  typeof plan.yearly_discount_percent === 'number'
+                    ? plan.yearly_discount_percent
+                    : monthly && monthly > 0 && yearly !== null && yearly < monthly
+                      ? Math.round((1 - yearly / monthly) * 100)
+                      : 0;
+                const isFree = !plan.contact_only && (activePrice ?? 0) === 0;
+                const isPopular = !!plan.popular;
 
-              <div className="rounded-2xl sm:rounded-3xl border-2 border-indigo-600 bg-white p-6 sm:p-8 pt-8 shadow-xl relative flex flex-col justify-between mt-2 md:mt-0">
-                <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-md whitespace-nowrap">
-                  Paling Populer 🔥
-                </span>
-                <div>
-                  <h3 className="text-xl font-bold text-neutral-900">Business Pro</h3>
-                  <p className="text-xs text-indigo-600 mt-1">Untuk UMKM &amp; Restoran</p>
-                  <div className="my-5 sm:my-6">
-                    <span className="text-3xl sm:text-4xl font-extrabold text-neutral-900">
-                      {/* Angka di landing memang hardcoded (halaman ini dirender
-                          tanpa memanggil API paket). Sumber kebenarannya adalah
-                          backend/config/plans.php + App\Support\PlanPricing:
-                          monthly 59000; yearly 47200 (= 20% lebih murah);
-                          tagihan setahun = 47200 x 12 = 566400. Ubah di sini
-                          kalau harga di backend berubah. */}
-                      {billingCycle === 'yearly' ? 'Rp 47.200' : 'Rp 59.000'}
-                    </span>
-                    <span className="text-xs text-neutral-500"> / bulan</span>
-                    {billingCycle === 'yearly' && (
-                      // Dua hal yang harus terlihat saat siklus tahunan:
-                      // (1) harga normal dicoret, supaya diskon 20% bisa
-                      //     diverifikasi sendiri oleh pengunjung;
-                      // (2) total setahun yang benar-benar ditagih, supaya
-                      //     "Rp 47.200/bulan" tidak disangka nominal tagihan.
-                      <div className="mt-1.5 space-y-0.5">
-                        <p className="text-xs text-neutral-400">
-                          <span className="line-through">Rp 59.000</span>{' '}
-                          <span className="font-semibold text-emerald-600">
-                            hemat 20%
-                          </span>
-                        </p>
-                        <p className="text-xs text-neutral-500">
-                          Ditagih tahunan Rp 566.400
-                        </p>
-                      </div>
+                return (
+                  <div
+                    key={plan.key}
+                    className={`rounded-2xl sm:rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative ${
+                      isPopular
+                        ? 'border-2 border-indigo-600 bg-white pt-8 shadow-xl mt-2 md:mt-0'
+                        : 'border border-neutral-200 bg-white/95 shadow-sm'
+                    }`}
+                  >
+                    {isPopular && (
+                      <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-md whitespace-nowrap">
+                        Paling Populer 🔥
+                      </span>
                     )}
+                    <div>
+                      <h3 className="text-xl font-bold text-neutral-900">{plan.name}</h3>
+                      {plan.tagline && (
+                        <p
+                          className={`text-xs mt-1 ${
+                            isPopular ? 'text-indigo-600' : 'text-neutral-500'
+                          }`}
+                        >
+                          {plan.tagline}
+                        </p>
+                      )}
+                      <div className="my-5 sm:my-6">
+                        {plan.contact_only ? (
+                          <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900">
+                            Hubungi Kami
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-3xl sm:text-4xl font-extrabold text-neutral-900">
+                              {rupiah(activePrice ?? 0)}
+                            </span>
+                            <span className="text-xs text-neutral-500">
+                              {isFree ? ' / selamanya' : ' / bulan'}
+                            </span>
+                            {billingCycle === 'yearly' &&
+                              !isFree &&
+                              activePrice !== null &&
+                              activePrice > 0 && (
+                                <div className="mt-1.5 space-y-0.5">
+                                  {monthly !== null && monthly > activePrice && discountPct > 0 && (
+                                    <p className="text-xs text-neutral-400">
+                                      <span className="line-through">{rupiah(monthly)}</span>{' '}
+                                      <span className="font-semibold text-emerald-600">
+                                        hemat {discountPct}%
+                                      </span>
+                                    </p>
+                                  )}
+                                  <p className="text-xs text-neutral-500">
+                                    Ditagih tahunan {rupiah(activePrice * 12)}
+                                  </p>
+                                </div>
+                              )}
+                          </>
+                        )}
+                      </div>
+                      <ul
+                        className={`space-y-3 text-sm ${
+                          isPopular ? 'text-neutral-700' : 'text-neutral-600'
+                        }`}
+                      >
+                        {(plan.features || []).map((f, i) => (
+                          <li key={i} className="flex items-center gap-2.5">
+                            <Check
+                              className={`h-4 w-4 shrink-0 ${
+                                isPopular ? 'text-indigo-600' : 'text-emerald-600'
+                              }`}
+                            />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Link
+                      href={
+                        plan.contact_only || isFree
+                          ? `/register?plan=${plan.key}`
+                          : `/register?plan=${plan.key}&cycle=${billingCycle}`
+                      }
+                      className="mt-7 sm:mt-8 block"
+                    >
+                      {isPopular ? (
+                        <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold border-0 shadow-md">
+                          Pilih {plan.name}
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          className="w-full border-neutral-300 text-neutral-800 hover:bg-neutral-50"
+                        >
+                          {plan.contact_only
+                            ? 'Hubungi Tim'
+                            : isFree
+                              ? 'Mulai Gratis'
+                              : `Pilih ${plan.name}`}
+                        </Button>
+                      )}
+                    </Link>
                   </div>
-                  <ul className="space-y-3 text-sm text-neutral-700">
-                    {[
-                      'Unlimited QR Code Dinamis',
-                      'Unlimited Scan Tanpa Batas',
-                      'Analitik Lengkap & Lokasi',
-                      'Kustomisasi Logo & Warna',
-                      'Ekspor Laporan PDF & Excel',
-                    ].map((f, i) => (
-                      <li key={i} className="flex items-center gap-2.5">
-                        <Check className="h-4 w-4 text-indigo-600 shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <Link
-                  href={`/register?plan=business_pro&cycle=${billingCycle}`}
-                  className="mt-7 sm:mt-8 block"
-                >
-                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold border-0 shadow-md">
-                    Pilih Paket Pro
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="rounded-2xl sm:rounded-3xl border border-neutral-200 bg-white/95 p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-neutral-900">Enterprise</h3>
-                  <p className="text-xs text-neutral-500 mt-1">Custom Domain &amp; Brand Besar</p>
-                  <div className="my-5 sm:my-6">
-                    <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900">Hubungi Kami</span>
-                  </div>
-                  <ul className="space-y-3 text-sm text-neutral-600">
-                    {[
-                      'Semua Fitur Pro',
-                      'Custom Domain Sendiri',
-                      'Akses API Developer',
-                      'Support Prioritas 24/7',
-                    ].map((f, i) => (
-                      <li key={i} className="flex items-center gap-2.5">
-                        <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <Link href="/register?plan=enterprise" className="mt-7 sm:mt-8 block">
-                  <Button variant="outline" className="w-full border-neutral-300 text-neutral-800 hover:bg-neutral-50">
-                    Hubungi Tim
-                  </Button>
-                </Link>
-              </div>
+                );
+              })}
             </div>
           </div>
         </section>

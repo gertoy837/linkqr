@@ -187,5 +187,12 @@ class AdminPlanManagementTest extends TestCase
         );
         $promo = $plans->firstWhere('key', 'promo_30');
         $this->assertSame(30, $promo['yearly_discount_percent']);
+
+        // Endpoint publik /api/plans juga langsung menampilkan perubahan tanpa login
+        $publicPlans = collect($this->getJson('/api/plans')->assertOk()->json('plans'));
+        $publicPromo = $publicPlans->firstWhere('key', 'promo_30');
+        $this->assertNotNull($publicPromo);
+        $this->assertSame(70000, $publicPromo['price']['yearly']);
+        $this->assertSame(30, $publicPromo['yearly_discount_percent']);
     }
 }
